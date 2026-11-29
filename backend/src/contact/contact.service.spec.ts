@@ -4,6 +4,25 @@ import { ContactService } from './contact.service';
 import { ContactTopic } from './contact-topic.enum';
 
 describe('ContactService', () => {
+  it('propagates email delivery failures', async () => {
+    const error = new Error('Mail delivery failed');
+    const mailer = { send: jest.fn().mockRejectedValue(error) };
+    const config = { get: jest.fn().mockReturnValue('support@example.com') };
+    const service = new ContactService(
+      mailer as unknown as MailerService,
+      config as unknown as ConfigService,
+    );
+
+    await expect(service.submit({
+      fullName: 'Example User',
+      email: 'user@example.com',
+      topic: ContactTopic.SUPPORT,
+      message: 'Please help with my account.',
+      consent: true,
+      recaptchaToken: 'test-token-value',
+    })).rejects.toBe(error);
+  });
+
   it('escapes message HTML and excludes the reCAPTCHA token from email', async () => {
     const mailer = { send: jest.fn().mockResolvedValue(undefined) };
     const config = { get: jest.fn().mockReturnValue('support@example.com') };
