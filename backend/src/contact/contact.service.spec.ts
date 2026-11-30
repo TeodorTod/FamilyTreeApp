@@ -4,6 +4,27 @@ import { ContactService } from './contact.service';
 import { ContactTopic } from './contact-topic.enum';
 
 describe('ContactService', () => {
+  it('preserves message line breaks in the email', async () => {
+    const mailer = { send: jest.fn().mockResolvedValue(undefined) };
+    const config = { get: jest.fn().mockReturnValue('support@example.com') };
+    const service = new ContactService(
+      mailer as unknown as MailerService,
+      config as unknown as ConfigService,
+    );
+
+    await service.submit({
+      fullName: 'Example User',
+      email: 'user@example.com',
+      topic: ContactTopic.SUPPORT,
+      message: 'First line\nSecond line',
+      consent: true,
+      recaptchaToken: 'test-token-value',
+    });
+
+    const email = mailer.send.mock.calls[0][0] as { html: string };
+    expect(email.html).toContain('First line<br>Second line');
+  });
+
   it('propagates email delivery failures', async () => {
     const error = new Error('Mail delivery failed');
     const mailer = { send: jest.fn().mockRejectedValue(error) };
