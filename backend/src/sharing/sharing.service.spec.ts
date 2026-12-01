@@ -3,6 +3,31 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SharingService } from './sharing.service';
 
 describe('SharingService', () => {
+  it('records an owner approval without cloning the member', async () => {
+    const prisma = {
+      shareRequest: {
+        findUnique: jest.fn().mockResolvedValue({
+          status: 'PENDING',
+          target: { userId: 'owner-id' },
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+    };
+    const service = new SharingService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.decide('owner-id', 'request-id', 'APPROVED'),
+    ).resolves.toEqual({ ok: true });
+    expect(prisma.shareRequest.update).toHaveBeenCalledWith({
+      where: { id: 'request-id' },
+      data: {
+        status: 'APPROVED',
+        decidedAt: expect.any(Date),
+        decidedByUserId: 'owner-id',
+      },
+    });
+  });
+
   it('rejects a decision for a missing request', async () => {
     const prisma = {
       shareRequest: {
