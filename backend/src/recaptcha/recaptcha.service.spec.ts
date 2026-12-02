@@ -3,6 +3,25 @@ import { ConfigService } from '@nestjs/config';
 import { RecaptchaService } from './recaptcha.service';
 
 describe('RecaptchaService', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('rejects a score below the configured threshold', async () => {
+    const config = {
+      get: jest.fn((key: string) =>
+        key === 'RECAPTCHA_SECRET_KEY' ? 'secret' : 0.5,
+      ),
+    };
+    const service = new RecaptchaService(config as unknown as ConfigService);
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, action: 'login', score: 0.4 }),
+    } as Response);
+
+    await expect(service.verify('token', 'login')).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
   it('rejects a missing token when verification is configured', async () => {
     const config = {
       get: jest.fn((key: string) =>
