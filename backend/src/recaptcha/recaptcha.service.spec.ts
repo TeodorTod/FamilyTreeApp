@@ -1,9 +1,23 @@
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RecaptchaService } from './recaptcha.service';
 
 describe('RecaptchaService', () => {
   afterEach(() => jest.restoreAllMocks());
+
+  it('fails closed when the verification provider is unavailable', async () => {
+    const config = {
+      get: jest.fn((key: string) =>
+        key === 'RECAPTCHA_SECRET_KEY' ? 'secret' : 0.5,
+      ),
+    };
+    const service = new RecaptchaService(config as unknown as ConfigService);
+    jest.spyOn(global, 'fetch').mockRejectedValue(new Error('Network error'));
+
+    await expect(service.verify('token', 'login')).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+  });
 
   it('rejects a score below the configured threshold', async () => {
     const config = {
