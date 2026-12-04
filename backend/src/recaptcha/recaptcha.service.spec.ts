@@ -5,6 +5,21 @@ import { RecaptchaService } from './recaptcha.service';
 describe('RecaptchaService', () => {
   afterEach(() => jest.restoreAllMocks());
 
+  it('accepts a matching action at the configured score threshold', async () => {
+    const config = {
+      get: jest.fn((key: string) =>
+        key === 'RECAPTCHA_SECRET_KEY' ? 'secret' : 0.5,
+      ),
+    };
+    const service = new RecaptchaService(config as unknown as ConfigService);
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, action: 'login', score: 0.5 }),
+    } as Response);
+
+    await expect(service.verify('token', 'login')).resolves.toBeUndefined();
+  });
+
   it('fails closed when the verification provider is unavailable', async () => {
     const config = {
       get: jest.fn((key: string) =>
