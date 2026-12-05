@@ -5,6 +5,23 @@ import { RecaptchaService } from './recaptcha.service';
 describe('RecaptchaService', () => {
   afterEach(() => jest.restoreAllMocks());
 
+  it('rejects a token when the provider reports validation failure', async () => {
+    const config = {
+      get: jest.fn((key: string) =>
+        key === 'RECAPTCHA_SECRET_KEY' ? 'secret' : 0.5,
+      ),
+    };
+    const service = new RecaptchaService(config as unknown as ConfigService);
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: false, 'error-codes': ['timeout-or-duplicate'] }),
+    } as Response);
+
+    await expect(service.verify('token', 'login')).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
   it('accepts a matching action at the configured score threshold', async () => {
     const config = {
       get: jest.fn((key: string) =>
