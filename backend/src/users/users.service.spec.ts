@@ -59,4 +59,12 @@ describe('UsersService', () => {
       service.validatePassword({ password: null }, 'password'),
     ).resolves.toBe(false);
   });
+
+  it('does not expose a password field when it was not selected', () => {
+    expect(service.toPublicUser({ id: 'user-id', isAdmin: false })).toEqual({
+      id: 'user-id',
+      isAdmin: false,
+      hasPassword: false,
+    });
+  });
 });
