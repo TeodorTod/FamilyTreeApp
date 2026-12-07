@@ -5,6 +5,23 @@ import { UsersService } from './users.service';
 describe('UsersService', () => {
   let service: UsersService;
 
+  it('clears a profile name containing only whitespace', async () => {
+    const user = { id: 'user-id', displayName: null, password: null, isAdmin: false };
+    const prisma = { user: { update: jest.fn().mockResolvedValue(user) } };
+    const users = new UsersService(prisma as unknown as PrismaService);
+
+    await expect(users.updateProfile('user-id', { displayName: '   ' })).resolves.toEqual({
+      id: 'user-id',
+      displayName: null,
+      isAdmin: false,
+      hasPassword: false,
+    });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'user-id' },
+      data: { displayName: null },
+    });
+  });
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
