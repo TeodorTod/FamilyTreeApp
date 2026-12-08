@@ -5,6 +5,25 @@ import { UsersService } from './users.service';
 describe('UsersService', () => {
   let service: UsersService;
 
+  it('does not update the database when no profile fields are supplied', async () => {
+    const user = { id: 'user-id', displayName: 'Alex', password: 'hash', isAdmin: false };
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue(user),
+        update: jest.fn(),
+      },
+    };
+    const users = new UsersService(prisma as unknown as PrismaService);
+
+    await expect(users.updateProfile('user-id', {})).resolves.toEqual({
+      id: 'user-id',
+      displayName: 'Alex',
+      isAdmin: false,
+      hasPassword: true,
+    });
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
   it('clears a profile name containing only whitespace', async () => {
     const user = { id: 'user-id', displayName: null, password: null, isAdmin: false };
     const prisma = { user: { update: jest.fn().mockResolvedValue(user) } };
