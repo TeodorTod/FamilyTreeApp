@@ -4,6 +4,15 @@ import { hasActiveSubscription } from './subscription';
 describe('hasActiveSubscription', () => {
   afterEach(() => jest.useRealTimers());
 
+  it('does not grant access when a plan is missing even with a future end date', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-10T08:00:00Z'));
+
+    expect(hasActiveSubscription({
+      subscriptionPlan: null,
+      subscriptionEndAt: new Date('2027-01-01T00:00:00Z'),
+    })).toBe(false);
+  });
+
   it('treats a subscription ending now as expired', () => {
     const now = new Date('2026-12-09T08:00:00Z');
     jest.useFakeTimers().setSystemTime(now);
