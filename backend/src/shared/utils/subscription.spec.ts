@@ -4,6 +4,13 @@ import { hasActiveSubscription } from './subscription';
 describe('hasActiveSubscription', () => {
   afterEach(() => jest.useRealTimers());
 
+  it('accepts a configured plan without an expiration date', () => {
+    expect(hasActiveSubscription({
+      subscriptionPlan: SUBSCRIPTION_PLAN.ONE_YEAR,
+      subscriptionEndAt: null,
+    })).toBe(true);
+  });
+
   it('does not grant access when a plan is missing even with a future end date', () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-12-10T08:00:00Z'));
 
