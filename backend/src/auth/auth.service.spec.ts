@@ -8,6 +8,7 @@ import { AuthService } from './auth.service';
 const usersService = {
   findByEmail: jest.fn(),
   findById: jest.fn(),
+  updatePassword: jest.fn(),
   validatePassword: jest.fn(),
   toPublicUser: jest.fn(),
 };
@@ -19,6 +20,7 @@ describe('AuthService', () => {
   beforeEach(async () => {
     usersService.findByEmail.mockReset();
     usersService.findById.mockReset();
+    usersService.updatePassword.mockReset();
     usersService.validatePassword.mockReset();
     usersService.toPublicUser.mockReset();
     jwtService.sign.mockReset();
@@ -38,6 +40,18 @@ describe('AuthService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('does not change a password when the current password is incorrect', async () => {
+    usersService.findById.mockResolvedValue({
+      id: 'user-id', password: 'stored-hash', language: 'en',
+    });
+    usersService.validatePassword.mockResolvedValue(false);
+
+    await expect(
+      service.changePassword('user-id', 'wrong-password', 'new-password'),
+    ).rejects.toThrow('Current password is incorrect');
+    expect(usersService.updatePassword).not.toHaveBeenCalled();
   });
 
   it('does not validate a password when the account does not exist', async () => {
