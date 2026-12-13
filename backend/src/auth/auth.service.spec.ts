@@ -54,6 +54,18 @@ describe('AuthService', () => {
     expect(usersService.updatePassword).not.toHaveBeenCalled();
   });
 
+  it('rejects a new password matching the current password', async () => {
+    usersService.findById.mockResolvedValue({
+      id: 'user-id', password: 'stored-hash', language: 'en',
+    });
+    usersService.validatePassword.mockResolvedValue(true);
+
+    await expect(
+      service.changePassword('user-id', 'same-password', 'same-password'),
+    ).rejects.toThrow('New password must be different from the current password.');
+    expect(usersService.updatePassword).not.toHaveBeenCalled();
+  });
+
   it('does not validate a password when the account does not exist', async () => {
     usersService.findByEmail.mockResolvedValue(null);
 
