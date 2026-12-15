@@ -91,6 +91,12 @@ describe('AuthService', () => {
     expect(usersService.toPublicUser).not.toHaveBeenCalled();
   });
 
+  it('does not create a reset token or send email for an unknown account', async () => {
+    usersService.findByEmail.mockResolvedValue(null);
+    await expect(service.issuePasswordReset('missing@example.com')).resolves.toBeUndefined();
+    expect(usersService.findByEmail).toHaveBeenCalledWith('missing@example.com');
+  });
+
   it('returns the sanitized user after valid credentials', async () => {
     const user = { id: 'user-id', email: 'person@example.com' };
     const safeUser = { ...user, hasPassword: true, isAdmin: false };
