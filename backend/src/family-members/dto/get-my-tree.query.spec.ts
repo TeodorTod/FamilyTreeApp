@@ -18,6 +18,15 @@ describe('toCsvArray', () => {
 });
 
 describe('GetMyTreeQuery', () => {
+  it('rejects unsupported relation inclusions', async () => {
+    const query = plainToInstance(GetMyTreeQuery, {
+      with: 'profile,user',
+    });
+
+    const errors = await validate(query);
+    expect(errors.map((error) => error.property)).toContain('with');
+  });
+
   it('rejects fields outside the allowed selection', async () => {
     const query = plainToInstance(GetMyTreeQuery, {
       fields: 'id,password',
