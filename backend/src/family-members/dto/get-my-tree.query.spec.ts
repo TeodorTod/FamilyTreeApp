@@ -18,6 +18,17 @@ describe('toCsvArray', () => {
 });
 
 describe('GetMyTreeQuery', () => {
+  it('accepts and normalizes supported fields and relations', async () => {
+    const query = plainToInstance(GetMyTreeQuery, {
+      fields: 'id, firstName',
+      with: 'profile,media',
+    });
+
+    await expect(validate(query)).resolves.toEqual([]);
+    expect(query.fields).toEqual(['id', 'firstName']);
+    expect(query.with).toEqual(['profile', 'media']);
+  });
+
   it('rejects unsupported relation inclusions', async () => {
     const query = plainToInstance(GetMyTreeQuery, {
       with: 'profile,user',
