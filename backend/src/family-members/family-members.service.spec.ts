@@ -166,6 +166,10 @@ describe('FamilyMembersService', () => {
       }),
     ).rejects.toThrow(NotFoundException);
 
+    expect(prisma.familyMember.findFirst).toHaveBeenCalledWith({
+      where: { id: 'foreign-member-id', userId: 'user-id' },
+      select: { id: true, role: true, firstName: true, lastName: true },
+    });
     expect(prisma.relationship.create).not.toHaveBeenCalled();
   });
 
