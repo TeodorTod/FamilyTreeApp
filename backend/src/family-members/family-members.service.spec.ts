@@ -224,4 +224,19 @@ describe('FamilyMembersService', () => {
 
     expect(prisma.familyMember.update).not.toHaveBeenCalled();
   });
+
+  it('does not assign the owner role to another member', async () => {
+    const prisma = {
+      familyMember: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'member-id' }),
+        update: jest.fn(),
+      },
+    };
+    const service = new FamilyMembersService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.assignMemberRole('user-id', 'member-id', 'OWNER'),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.familyMember.update).not.toHaveBeenCalled();
+  });
 });
