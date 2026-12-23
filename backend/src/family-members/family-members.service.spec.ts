@@ -239,4 +239,21 @@ describe('FamilyMembersService', () => {
     ).rejects.toThrow(BadRequestException);
     expect(prisma.familyMember.update).not.toHaveBeenCalled();
   });
+
+  it('rejects a role already assigned to another member', async () => {
+    const prisma = {
+      familyMember: {
+        findFirst: jest.fn()
+          .mockResolvedValueOnce({ id: 'member-id' })
+          .mockResolvedValueOnce({ id: 'other-id' }),
+        update: jest.fn(),
+      },
+    };
+    const service = new FamilyMembersService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.assignMemberRole('user-id', 'member-id', 'BROTHER'),
+    ).rejects.toThrow('Role already exists');
+    expect(prisma.familyMember.update).not.toHaveBeenCalled();
+  });
 });
