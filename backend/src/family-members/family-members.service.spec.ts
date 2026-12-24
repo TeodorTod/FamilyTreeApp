@@ -256,4 +256,25 @@ describe('FamilyMembersService', () => {
     ).rejects.toThrow('Role already exists');
     expect(prisma.familyMember.update).not.toHaveBeenCalled();
   });
+
+  it('normalizes an available role before assigning it', async () => {
+    const updated = { id: 'member-id', role: 'brother' };
+    const prisma = {
+      familyMember: {
+        findFirst: jest.fn()
+          .mockResolvedValueOnce({ id: 'member-id' })
+          .mockResolvedValueOnce(null),
+        update: jest.fn().mockResolvedValue(updated),
+      },
+    };
+    const service = new FamilyMembersService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.assignMemberRole('user-id', 'member-id', 'BROTHER'),
+    ).resolves.toEqual(updated);
+    expect(prisma.familyMember.update).toHaveBeenCalledWith({
+      where: { id: 'member-id' },
+      data: { role: 'brother' },
+    });
+  });
 });
