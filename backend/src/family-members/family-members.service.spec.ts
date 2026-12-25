@@ -277,4 +277,20 @@ describe('FamilyMembersService', () => {
       data: { role: 'brother' },
     });
   });
+
+  it('allows a member to retain their existing non-owner role', async () => {
+    const member = { id: 'member-id', role: 'brother' };
+    const prisma = {
+      familyMember: {
+        findFirst: jest.fn().mockResolvedValue(member),
+        update: jest.fn().mockResolvedValue(member),
+      },
+    };
+    const service = new FamilyMembersService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.assignMemberRole('user-id', 'member-id', 'brother'),
+    ).resolves.toEqual(member);
+    expect(prisma.familyMember.update).toHaveBeenCalledTimes(1);
+  });
 });
