@@ -59,6 +59,11 @@ describe('AuthService', () => {
 
     await expect(auth.resetPasswordWithToken('invalid-token', 'new-password'))
       .rejects.toThrow('Invalid or expired reset link');
+    expect(prisma.passwordResetToken.findMany).toHaveBeenCalledWith({
+      where: { usedAt: null, expiresAt: { gt: expect.any(Date) } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
     expect(usersService.updatePassword).not.toHaveBeenCalled();
     expect(prisma.passwordResetToken.update).not.toHaveBeenCalled();
     expect(prisma.passwordResetToken.updateMany).not.toHaveBeenCalled();
