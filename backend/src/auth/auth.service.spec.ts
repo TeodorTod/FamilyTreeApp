@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
 import { MailerService } from '../mailer/mailer.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
@@ -67,6 +68,31 @@ describe('AuthService', () => {
     expect(usersService.updatePassword).not.toHaveBeenCalled();
     expect(prisma.passwordResetToken.update).not.toHaveBeenCalled();
     expect(prisma.passwordResetToken.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects a matching reset token that expired after it was loaded', async () => {
+    const prisma = {
+      passwordResetToken: {
+        findMany: jest.fn().mockResolvedValue([{
+          id: 'token-id', userId: 'user-id',
+          tokenHash: bcrypt.hashSync('reset-token', 4),
+          expiresAt: new Date(0),
+        }]),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      },
+    };
+    const auth = new AuthService(
+      usersService as unknown as UsersService,
+      jwtService as unknown as JwtService,
+      prisma as unknown as PrismaService,
+      {} as MailerService,
+    );
+
+    await expect(auth.resetPasswordWithToken('reset-token', 'new-password'))
+      .rejects.toThrow('Invalid or expired reset link');
+    expect(usersService.updatePassword).not.toHaveBeenCalled();
+    expect(prisma.passwordResetToken.update).not.toHaveBeenCalled();
   });
 
   it('does not change a password when the current password is incorrect', async () => {
