@@ -43,6 +43,29 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
+  it('rejects a reset token that does not match an active token', async () => {
+    const prisma = { passwordResetToken: {
+      findMany: jest.fn().mockResolvedValue([{
+        id: 'token-id', userId: 'user-id',
+        tokenHash: bcrypt.hashSync('valid-token', 4),
+        expiresAt: new Date(Date.now() + 60_000),
+      }]),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+    } };
+    const auth = new AuthService(
+      usersService as unknown as UsersService,
+      jwtService as unknown as JwtService,
+      prisma as unknown as PrismaService,
+      {} as MailerService,
+    );
+
+    await expect(auth.resetPasswordWithToken('wrong-token', 'new-password'))
+      .rejects.toThrow('Invalid or expired reset link');
+    expect(usersService.updatePassword).not.toHaveBeenCalled();
+    expect(prisma.passwordResetToken.update).not.toHaveBeenCalled();
+  });
+
   it('rejects a reset token when no valid tokens exist', async () => {
     const prisma = {
       passwordResetToken: {
