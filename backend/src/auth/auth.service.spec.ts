@@ -43,6 +43,34 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
+  it('marks reset tokens used after a successful password reset', async () => {
+    const prisma = { passwordResetToken: {
+      findMany: jest.fn().mockResolvedValue([{
+        id: 'token-id', userId: 'user-id',
+        tokenHash: bcrypt.hashSync('valid-token', 4),
+        expiresAt: new Date(Date.now() + 60_000),
+      }]),
+      update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    } };
+    const auth = new AuthService(
+      usersService as unknown as UsersService,
+      jwtService as unknown as JwtService,
+      prisma as unknown as PrismaService,
+      {} as MailerService,
+    );
+
+    await auth.resetPasswordWithToken('valid-token', 'new-password');
+    expect(usersService.updatePassword).toHaveBeenCalledWith('user-id', 'new-password');
+    expect(prisma.passwordResetToken.update).toHaveBeenCalledWith({
+      where: { id: 'token-id' }, data: { usedAt: expect.any(Date) },
+    });
+    expect(prisma.passwordResetToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'user-id', usedAt: null, expiresAt: { gt: expect.any(Date) } },
+      data: { usedAt: expect.any(Date) },
+    });
+  });
+
   it('rejects a reset token that does not match an active token', async () => {
     const prisma = { passwordResetToken: {
       findMany: jest.fn().mockResolvedValue([{
